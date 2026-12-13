@@ -21,6 +21,12 @@ jobs:
       - run: npm run build
       - run: echo "TAG=$(echo ${GITHUB_REF#refs/*/})" >> $GITHUB_ENV
       - run: npm version $TAG --no-git-tag-version
-      - run: npm publish
+      - run: |
+          # npm 11 requires an explicit dist-tag for prereleases; keep the previous default.
+          if [[ "${TAG%%+*}" == *-* ]]; then
+            npm publish --tag latest
+          else
+            npm publish
+          fi
         env:
           NODE_AUTH_TOKEN: ${{secrets.NPM_TOKEN}}
