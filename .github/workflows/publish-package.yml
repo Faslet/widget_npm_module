@@ -11,15 +11,22 @@ jobs:
     steps:
       - uses: actions/checkout@v2
       - name: Publish to npm
-        uses: actions/setup-node@v1
+        uses: actions/setup-node@v7
         with:
-          node-version: 16
+          node-version: 26
+          package-manager-cache: false
           registry-url: https://registry.npmjs.org/
       - run: npm ci
       - run: npm run test
       - run: npm run build
       - run: echo "TAG=$(echo ${GITHUB_REF#refs/*/})" >> $GITHUB_ENV
       - run: npm version $TAG --no-git-tag-version
-      - run: npm publish
+      - run: |
+          # npm 11 requires an explicit dist-tag for prereleases; keep the previous default.
+          if [[ "${TAG%%+*}" == *-* ]]; then
+            npm publish --tag latest
+          else
+            npm publish
+          fi
         env:
           NODE_AUTH_TOKEN: ${{secrets.NPM_TOKEN}}
